@@ -31,6 +31,15 @@ A SAVOIR
   EasyAntiCheat.
 
 
+LANGUE DE L'INSTALLATEUR ET DE L'APPLI
+======================================
+Au lancement du setup.exe, choisis francais ou anglais : la langue choisie
+sert pour l'installation ET pour l'appli installee (francais par defaut).
+Dans l'appli, tu peux la changer a tout moment : engrenage > Apparence >
+Langue de l'application. Le choix est garde, y compris apres une mise a jour
+(mecanisme : build\installer.nsh ecrit %APPDATA%\entrainement-clavier-apex\lang.txt).
+
+
 OVERLAY DES TOUCHES (stand de tir)
 ==================================
 L'overlay lit tes touches en dehors de l'appli. Certains anti-cheats peuvent le refuser :

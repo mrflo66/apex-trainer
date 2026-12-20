@@ -35,12 +35,14 @@ body.moving #mvb{display:flex}
 <div class="k" id="up">▲</div><div class="k" id="down">▼</div>
 </div>
 <div id="sq"></div>
-<div id="mvb"><span>↔ Glisse pour déplacer</span><button id="mvok">Valider</button></div>
+<div id="mvb"><span id="mvt">↔ Glisse pour déplacer</span><button id="mvok">Valider</button></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let O={keys:{},wh:{down:{m:'wheel',d:'down'},up:{m:'wheel',d:'up'}},mv:[],codes:[],showKeys:true,showSeq:true};
+let O={keys:{},wh:{down:{m:'wheel',d:'down'},up:{m:'wheel',d:'up'}},mv:[],codes:[],showKeys:true,showSeq:true,lang:'fr'};
+const OVI={en:{'Rép.':'Rep.','maintenir':'hold'," dès l'étape ":' from step ','↔ Glisse pour déplacer':'↔ Drag to move','Valider':'Confirm'}};
+const L=s=>(O.lang==='en'&&OVI.en[s])||s;
 let S=null,held=new Set(),wh=null,si=0,rep=0,t0=0,last=0,spl=[],seqKey='',lastSize='';
 
 function holdNeeded(){return S&&S.hold.length&&(rep>0||si>=S.from)}
@@ -60,8 +62,8 @@ function renderSeq(){
   P.style.display='block';
   const total=S.reps*S.per;
   const n=Math.min(total,rep*S.per+Math.floor(si/(S.steps.length/S.per))+1);
-  let h='<div class="h"><b>'+esc(S.name)+'</b><span>'+(total>1?esc(S.label||'Rép.')+' '+n+'/'+total:'')+(last?' · '+Math.round(last/S.per)+' ms':'')+'</span></div>';
-  if(S.hold.length)h+='<div class="r hold">'+S.hold.map(x=>'<div class="c" data-c="'+esc(x.c)+'">'+esc(x.l)+'</div>').join('')+'<span class="t">maintenir'+(S.from?' dès l\'étape '+(S.from+1):'')+'</span></div>';
+  let h='<div class="h"><b>'+esc(S.name)+'</b><span>'+(total>1?esc(S.label||L('Rép.'))+' '+n+'/'+total:'')+(last?' · '+Math.round(last/S.per)+' ms':'')+'</span></div>';
+  if(S.hold.length)h+='<div class="r hold">'+S.hold.map(x=>'<div class="c" data-c="'+esc(x.c)+'">'+esc(x.l)+'</div>').join('')+'<span class="t">'+esc(L('maintenir')+(S.from?L(" dès l'étape ")+(S.from+1):''))+'</span></div>';
   S.steps.forEach((s,i)=>{
     h+='<div class="r'+(i<si?' done':i===si?' cur':'')+'">'+s.k.map(x=>'<div class="c"'+(i===si?' data-c="'+esc(x.c)+'"':'')+'>'+esc(x.l)+'</div>').join('')+(s.w?'<div class="c'+(i===si&&wh===s.w?' on':'')+'">🖱 '+esc(whLabel(s.w))+'</div>':'')+'<span class="t">'+esc(s.t||'')+'</span></div>';
   });
@@ -95,6 +97,8 @@ window.addEventListener('mouseup',()=>{if(dragging){dragging=false;window.apexOv
 $('mvok').addEventListener('click',()=>window.apexOverlay.move(false));
 window.apexOverlay.onOpts(o=>{
   O=Object.assign(O,o);if(o.colors)Object.keys(o.colors).forEach(k=>document.documentElement.style.setProperty('--'+k,o.colors[k]));
+  document.documentElement.lang=O.lang==='en'?'en':'fr';
+  $('mvt').textContent=L('↔ Glisse pour déplacer');$('mvok').textContent=L('Valider');
   Object.keys(O.keys).forEach(n=>{const e=$(n);if(e)e.textContent=O.keys[n].l});
   $('up').textContent=whLabel('up');$('down').textContent=whLabel('down');
   $('o').style.transform='scale('+(o.scale||1)+')';

@@ -16,6 +16,11 @@ contextBridge.exposeInMainWorld('apexOverlay', {
   onState: (cb) => ipcRenderer.on('ov-state', (_e, s) => cb(s))
 });
 
+contextBridge.exposeInMainWorld('apexLang', {
+  initial: ipcRenderer.sendSync('lang-initial'),
+  set: (l) => ipcRenderer.send('lang-set', l)
+});
+
 contextBridge.exposeInMainWorld('apexUpdate', {
   state: () => ipcRenderer.invoke('upd-state'),
   check: () => ipcRenderer.invoke('upd-check'),

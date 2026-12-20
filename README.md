@@ -65,10 +65,13 @@ suit ta progression en direct : étape en cours, répétition et temps en ms. Op
 Dans **⚙ Paramètres → Overlay**, tu peux choisir le contenu (clavier + mouvement, clavier seul ou mouvement seul)
 et personnaliser les couleurs de l'overlay (touche active, fond, texte, étape réussie).
 
-## Installateur en français ou en anglais
+## Installateur et langue de l'appli (français / anglais)
 
 Au lancement du `setup.exe`, une fenêtre propose le **français** ou l'**anglais** pour l'installation.
-(L'appli elle-même est en français.)
+La langue choisie s'applique aussi à l'appli installée (par défaut : français).
+
+Tu peux changer la langue de l'appli à tout moment dans **⚙ Paramètres → 🎨 Apparence → Langue de l'application**
+(Français / English). Ce choix est mémorisé et conservé lors des mises à jour automatiques.
 
 ## Conseils, métronome et mode fantôme
 

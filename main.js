@@ -1,14 +1,59 @@
 const { app, BrowserWindow, Menu, ipcMain, globalShortcut, screen } = require('electron');
 const path = require('path');
+const fs = require('fs');
+
+/* ---------- Langue de l'application (écrite par l'installateur, modifiable dans les paramètres) ---------- */
+const APP_PACKAGE_NAME = 'entrainement-clavier-apex'; // doit correspondre à package.json "name" (dossier userData / installateur NSIS)
+const TITLES = { fr: 'Entraînement Clavier – Apex', en: 'Keyboard Training – Apex' };
+function langCandidates() {
+  const out = [];
+  try { out.push(path.join(app.getPath('userData'), 'lang.txt')); } catch (e) { /* ignore */ }
+  try {
+    const p = path.join(app.getPath('appData'), APP_PACKAGE_NAME, 'lang.txt');
+    if (!out.includes(p)) out.push(p);
+  } catch (e) { /* ignore */ }
+  return out;
+}
+function readLang() {
+  for (const p of langCandidates()) {
+    try {
+      const v = fs.readFileSync(p, 'utf8').trim().toLowerCase();
+      if (v === 'en' || v === 'fr') return { lang: v, file: p };
+    } catch (e) { /* fichier absent */ }
+  }
+  return { lang: 'fr', file: null };
+}
+const savedLang = readLang();
+let appLang = savedLang.lang;
+let appLangFile = savedLang.file;
+function saveLang(l) {
+  if (l !== 'en' && l !== 'fr') return;
+  appLang = l;
+  const cands = langCandidates();
+  const target = (appLangFile && cands.includes(appLangFile)) ? appLangFile : cands[0];
+  try {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, l + '\n', 'utf8');
+    appLangFile = target;
+  } catch (e) { /* la langue reste active pour la session */ }
+  if (win && !win.isDestroyed()) win.setTitle(TITLES[l]);
+  notify(); // met à jour un éventuel message d'erreur de l'overlay dans la nouvelle langue
+}
+ipcMain.on('lang-initial', (e) => { e.returnValue = appLang; });
+ipcMain.on('lang-set', (_e, l) => saveLang(l));
 
 let win = null;
 let overlay = null;
 let hook = null;        // uIOhook (chargé à la demande)
 let hookBound = false;
-let hookErr = '';
+let hookErrDetail = ''; // détail brut ; le préfixe est traduit au moment de l'affichage
+function hookErrText() {
+  if (!hookErrDetail) return '';
+  return (appLang === 'en' ? 'Unable to read keys: ' : 'Lecture des touches impossible : ') + hookErrDetail;
+}
 let ackOk = false;      // l'appli a déjà envoyé sa configuration à l'overlay
 let watch = new Set();  // seules les touches configurées sont transmises à l'overlay
-let ovOpts = { scale: 1, opacity: 0.9, pos: 'br', inv: false, keys: {}, codes: [], lmap: {}, showKeys: true, showSeq: true };
+let ovOpts = { scale: 1, opacity: 0.9, pos: 'br', inv: false, keys: {}, codes: [], lmap: {}, showKeys: true, showSeq: true, lang: appLang };
 let ovSize = { w: 640, h: 300 };
 let moving = false;   // mode « déplacer l'overlay »
 let drag = null;      // glissement en cours
@@ -20,7 +65,7 @@ function createWindow() {
     height: 800,
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'icon.png'),
-    title: 'Entraînement Clavier – Apex',
+    title: TITLES[appLang],
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -39,7 +84,7 @@ function setWatch() {
 
 function notify() {
   if (win && !win.isDestroyed()) {
-    win.webContents.send('ov-state', { on: !!overlay, err: hookErr, moving });
+    win.webContents.send('ov-state', { on: !!overlay, err: hookErrText(), moving });
   }
 }
 
@@ -92,10 +137,10 @@ function startHook() {
     }
     uIOhook.start();
     hook = uIOhook;
-    hookErr = '';
+    hookErrDetail = '';
     return true;
   } catch (err) {
-    hookErr = 'Lecture des touches impossible : ' + String((err && err.message) || err);
+    hookErrDetail = String((err && err.message) || err);
     return false;
   }
 }
@@ -155,7 +200,7 @@ function createOverlay() {
 }
 
 function startOverlay() {
-  if (!startHook()) { notify(); return { ok: false, err: hookErr }; }
+  if (!startHook()) { notify(); return { ok: false, err: hookErrText() }; }
   setWatch();
   createOverlay();
   notify();
@@ -204,7 +249,7 @@ ipcMain.on('ov-drag', (_e, s) => {
     if (win && !win.isDestroyed()) win.webContents.send('ov-moved', { x, y });
   }
 });
-ipcMain.handle('ov-state', () => ({ on: !!overlay, err: hookErr }));
+ipcMain.handle('ov-state', () => ({ on: !!overlay, err: hookErrText() }));
 ipcMain.on('ov-opts', (_e, o) => {
   ovOpts = { ...ovOpts, ...o };
   delete ovOpts.ack;
@@ -234,6 +279,7 @@ function initUpdater() {
   try {
     autoUpdater = require('electron-updater').autoUpdater;
   } catch (e) {
+    // message source en français : le rendu le traduit si l'appli est en anglais
     upd({ s: 'error', m: 'module de mise à jour introuvable' });
     return;
   }
